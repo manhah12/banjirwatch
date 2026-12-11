@@ -1,0 +1,23 @@
+{
+  "version": "0.2.1",
+  "tasks": [
+    {
+      "taskLabel": "Sync BanjirWatch to XAMPP",
+      "appliesTo": "*",
+      "type": "launch",
+      "command": "${workspaceRoot}\\sync_to_xampp.bat"
+    },
+    {
+      "taskLabel": "CLICK_ME — 1-Click Setup & Open Browser",
+      "appliesTo": "*",
+      "type": "launch",
+      "command": "${workspaceRoot}\\CLICK_ME.bat"
+    },
+    {
+      "taskLabel": "Set API Keys (DeepSeek / Gemini)",
+      "appliesTo": "*",
+      "type": "launch",
+      "command": "${workspaceRoot}\\set_api_key.bat"
+    }
+  ]
+}

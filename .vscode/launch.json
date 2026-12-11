@@ -1,0 +1,28 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Open BanjirWatch in Edge (XAMPP)",
+            "type": "msedge",
+            "request": "launch",
+            "url": "http://localhost/banjirwatch/",
+            "webRoot": "${workspaceFolder}",
+            "preLaunchTask": "Sync to XAMPP (Deploy)"
+        },
+        {
+            "name": "Open BanjirWatch in Chrome (XAMPP)",
+            "type": "chrome",
+            "request": "launch",
+            "url": "http://localhost/banjirwatch/",
+            "webRoot": "${workspaceFolder}",
+            "preLaunchTask": "Sync to XAMPP (Deploy)"
+        },
+        {
+            "name": "Open BanjirWatch (PHP Built-in Server :8000)",
+            "type": "msedge",
+            "request": "launch",
+            "url": "http://127.0.0.1:8000/",
+            "webRoot": "${workspaceFolder}"
+        }
+    ]
+}

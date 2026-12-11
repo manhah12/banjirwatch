@@ -1,0 +1,170 @@
+/* ==========================================================================
+   BanjirWatch — Universal Sticky Header & Map Floating Island Navbar
+   ========================================================================== */
+.alert-ticker {
+    background: var(--blue-deep);
+    color: #F0F9FF;
+    font-size: 0.78rem;
+    padding: 0.42rem 0;
+}
+
+.ticker-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    background: var(--red);
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.68rem;
+    letter-spacing: 0.06em;
+    padding: 0.14rem 0.48rem;
+    border-radius: 4px;
+    flex-shrink: 0;
+}
+
+.ticker-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #fff;
+    animation: blink 1.5s infinite;
+}
+
+.ticker-text { color: #E0F2FE; font-weight: 500; }
+.ticker-meta { color: #7DD3FC; font-size: 0.72rem; flex-shrink: 0; }
+
+.masthead-nav {
+    background: var(--bg-white);
+    border-bottom: 1px solid var(--border-line);
+    padding: 0;
+    min-height: 77px;
+}
+
+.masthead-nav > .container {
+    width: 100%;
+    max-width: none;
+    padding-inline: 27px;
+}
+
+/* Map page: edge-to-edge floating Island navbar matching the EXACT (x, y) text alignment of the universal header! */
+body.map-page {
+    overflow: hidden;
+}
+
+body.map-page .masthead-nav {
+    position: fixed;
+    top: 10px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    min-height: 56px;
+    z-index: 40;
+    border: 1px solid rgba(169, 203, 230, 0.85);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.97);
+    box-shadow: 0 8px 24px rgba(8, 47, 82, 0.14);
+}
+
+body.map-page .masthead-nav > .container {
+    max-width: none;
+    padding-inline: 14px;
+}
+
+@media (max-width: 991.98px) {
+    .masthead-nav { padding: 0.45rem 0; min-height: auto; }
+    .masthead-nav > .container { padding-inline: 16px; }
+    body.map-page .masthead-nav { padding: 0.35rem 0; min-height: auto; }
+    body.map-page .masthead-nav > .container { padding-inline: 14px; }
+}
+
+.masthead-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: #0284C7;
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.08rem;
+}
+
+.masthead-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--ink);
+    letter-spacing: -0.03em;
+}
+
+.masthead-sub {
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--blue);
+    margin-top: 2px;
+}
+
+.masthead-nav .nav-link {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--ink-2);
+    padding: 0.4rem 0.78rem;
+    border-radius: 7px;
+}
+
+.masthead-nav .nav-link:hover,
+.masthead-nav .nav-link.active {
+    color: var(--blue-dark);
+    background: var(--blue-soft);
+}
+
+.btn-report-cta {
+    background: var(--red);
+    border-color: var(--red);
+    color: #fff;
+    font-weight: 600;
+    border-radius: 7px;
+    padding-inline: 0.9rem;
+}
+
+.btn-report-cta:hover {
+    background: #B91C1C;
+    border-color: #B91C1C;
+    color: #fff;
+}
+
+.btn-user-menu {
+    background: var(--bg-sky);
+    border: 1px solid var(--border-line);
+    color: var(--ink);
+    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-weight: 600;
+}
+
+.avatar-dot {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--blue);
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.avatar-lg { width: 40px; height: 40px; font-size: 0.95rem; }
+
+.role-mini {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    background: var(--blue-soft);
+    color: var(--blue-dark);
+    padding: 0.1rem 0.4rem;
+    border-radius: 4px;
+}
+

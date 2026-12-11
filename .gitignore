@@ -1,0 +1,5 @@
+config.local.php
+.env
+servlet/WEB-INF/classes/*.class
+.DS_Store
+Thumbs.db

@@ -1,0 +1,91 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Sync to XAMPP (Deploy)",
+            "type": "shell",
+            "command": "${workspaceFolder}\\sync_to_xampp.bat",
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "CLICK_ME — 1-Click Setup & Open Browser",
+            "type": "shell",
+            "command": "powershell",
+            "args": [
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                "${workspaceFolder}\\setup_teammate.ps1"
+            ],
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Run PHP Built-in Server (localhost:8000)",
+            "type": "shell",
+            "command": "C:\\xampp\\php\\php.exe",
+            "args": [
+                "-S",
+                "127.0.0.1:8000",
+                "-t",
+                "${workspaceFolder}"
+            ],
+            "isBackground": true,
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Lint All PHP & JS Files",
+            "type": "shell",
+            "command": "powershell",
+            "args": [
+                "-NoProfile",
+                "-Command",
+                "Get-ChildItem -Recurse -Filter *.php | ForEach-Object { C:\\xampp\\php\\php.exe -l $_.FullName }; if (Get-Command node -ErrorAction SilentlyContinue) { Get-ChildItem assets\\js\\*.js | ForEach-Object { node --check $_.FullName; Write-Host ('JS OK: ' + $_.Name) } }"
+            ],
+            "group": "test",
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Set API Keys (DeepSeek / Gemini)",
+            "type": "shell",
+            "command": "powershell",
+            "args": [
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                "${workspaceFolder}\\set_api_key.ps1"
+            ],
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Open XAMPP Control Panel",
+            "type": "shell",
+            "command": "C:\\xampp\\xampp-control.exe",
+            "problemMatcher": []
+        }
+    ]
+}

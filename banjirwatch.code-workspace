@@ -1,0 +1,13 @@
+{
+    "folders": [
+        {
+            "path": "."
+        }
+    ],
+    "settings": {
+        "files.exclude": {
+            "**/.git": true
+        },
+        "php.validate.executablePath": "C:\\xampp\\php\\php.exe"
+    }
+}

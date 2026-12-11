@@ -1,0 +1,688 @@
+/* ==========================================================================
+   Scalable Floating YouTube / MP4 Video Player & DeepSeek Map FX
+   ========================================================================== */
+.map-fx-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 24;
+}
+
+.map-fx-hud {
+    position: absolute;
+    top: 124px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 34;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 8px 5px 12px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.97);
+    border: 1px solid var(--border-strong);
+    box-shadow: 0 10px 26px rgba(8, 47, 82, 0.18);
+    font-size: 0.76rem;
+    color: var(--ink);
+    white-space: nowrap;
+}
+
+.map-fx-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--blue);
+    animation: blink 1.2s infinite;
+    flex-shrink: 0;
+}
+
+.map-fx-stop-btn {
+    border: 0;
+    background: var(--blue-soft);
+    color: var(--blue-dark);
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 99px;
+    cursor: pointer;
+}
+
+.map-fx-stop-btn:hover { background: var(--blue); color: #fff; }
+
+.route-distance-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 99px;
+    background: #FFFFFF;
+    border: 1.5px solid var(--blue);
+    color: var(--ink);
+    font-size: 0.74rem;
+    box-shadow: 0 6px 18px rgba(8, 47, 82, 0.22);
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.route-distance-pill i { color: var(--blue); }
+.route-distance-pill span { color: var(--ink-muted); font-size: 0.69rem; }
+
+/* Scalable & Draggable Floating Video Dock right in front of the map */
+.map-video-dock {
+    position: fixed;
+    top: 122px;
+    left: 24px;
+    width: 500px;
+    max-width: calc(100vw - 24px);
+    z-index: 45;
+    border-radius: 14px;
+    background: #FFFFFF;
+    border: 1px solid var(--border-strong);
+    box-shadow: 0 18px 44px rgba(8, 47, 82, 0.26);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.map-video-dock[hidden] { display: none !important; }
+.map-video-dock.is-dragging iframe,
+.map-video-dock.is-dragging video { pointer-events: none; }
+
+.video-dock-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    background: var(--bg-page);
+    border-bottom: 1px solid var(--border-line);
+    cursor: grab;
+    user-select: none;
+    overflow: hidden;
+}
+
+.video-title-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex: 1 1 0%;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.video-title-wrap {
+    flex: 1 1 0%;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.video-dock-head:active { cursor: grabbing; }
+
+.video-mode-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.64rem;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: #DC2626;
+    color: #fff;
+    flex-shrink: 0;
+    letter-spacing: 0.03em;
+}
+
+.video-mode-badge.is-mp4 { background: var(--blue); }
+
+.video-dock-title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+}
+
+.video-dock-sub {
+    font-size: 0.66rem;
+    color: var(--ink-muted);
+    line-height: 1.2;
+}
+
+.video-dock-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    flex-shrink: 0;
+}
+
+.vid-ctrl-btn {
+    border: 1px solid var(--border-line);
+    background: #FFFFFF;
+    color: var(--ink-2);
+    font-size: 0.67rem;
+    font-weight: 700;
+    padding: 3px 6px;
+    border-radius: 6px;
+    cursor: pointer;
+    line-height: 1.1;
+}
+
+.vid-ctrl-btn:hover { background: var(--blue-soft); color: var(--blue-dark); border-color: var(--blue); }
+.vid-ctrl-btn.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+.vid-ctrl-btn.vid-close:hover { background: var(--red-bg); color: var(--red); border-color: var(--red); }
+
+.video-stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #071929;
+    overflow: hidden;
+}
+
+.video-media-el {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+    background: #000;
+}
+
+.video-media-el[hidden] { display: none !important; }
+
+.video-status-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: rgba(7, 25, 41, 0.86);
+    color: #E0F2FE;
+    font-size: 0.78rem;
+    font-weight: 600;
+    z-index: 3;
+}
+
+.video-status-overlay[hidden] { display: none !important; }
+
+.video-unmute-pill {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 5;
+    border: 1.5px solid #fff;
+    background: rgba(2, 132, 199, 0.96);
+    color: #fff;
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 5px 13px;
+    border-radius: 99px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+}
+
+.video-unmute-pill[hidden] { display: none !important; }
+
+.video-dock-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 8px 6px 10px;
+    background: #FFFFFF;
+    border-top: 1px solid var(--border-line);
+}
+
+.vid-foot-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border: 1px solid var(--border-line);
+    background: var(--bg-page);
+    color: var(--ink);
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.vid-foot-btn:hover { background: var(--blue-soft); color: var(--blue-dark); border-color: var(--blue); }
+
+.video-resize-hint {
+    font-size: 0.65rem;
+    margin-left: auto;
+}
+
+.video-resize-grip {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: var(--bg-sky);
+    color: var(--blue-dark);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.72rem;
+    cursor: nwse-resize;
+    flex-shrink: 0;
+    user-select: none;
+}
+
+.video-resize-grip:hover { background: var(--blue); color: #fff; }
+
+/* Minimized state: collapses visual stage cleanly while keeping audio playing! */
+.map-video-dock.is-minimized {
+    width: 340px !important;
+}
+
+.map-video-dock.is-minimized .video-stage {
+    aspect-ratio: auto;
+    height: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.map-video-dock.is-minimized .video-dock-foot,
+.map-video-dock.is-minimized .video-playlist-drawer {
+    display: none !important;
+}
+
+.video-playlist-drawer {
+    max-height: 175px;
+    overflow-y: auto;
+    border-top: 1px solid var(--border-line);
+    background: var(--bg-page);
+    padding: 5px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.video-playlist-drawer[hidden] { display: none !important; }
+
+.vid-pl-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 4px 6px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: #FFFFFF;
+    text-align: left;
+    cursor: pointer;
+    color: var(--ink);
+}
+
+.vid-pl-item:hover { border-color: var(--blue); background: var(--blue-soft); }
+.vid-pl-item.active { border-color: var(--blue); background: #E0F2FE; }
+
+.vid-pl-thumb {
+    width: 56px;
+    height: 32px;
+    border-radius: 5px;
+    object-fit: cover;
+    flex-shrink: 0;
+    background: #0F2942;
+}
+
+.vid-pl-title { font-size: 0.72rem; font-weight: 700; line-height: 1.2; }
+.vid-pl-meta  { font-size: 0.64rem; color: var(--ink-muted); }
+
+/* Temporary Fun Map Vibe Filters (100% reversible back to Ocean-Blue!) */
+body.vibe-night .malaysia-gl-canvas {
+    filter: brightness(0.62) contrast(1.22) saturate(1.25) hue-rotate(12deg);
+}
+
+body.vibe-retro .malaysia-gl-canvas {
+    filter: sepia(0.32) contrast(1.18) saturate(1.35);
+}
+
+.malaysia-gl-canvas.vibe-shake {
+    animation: quakeShake 0.14s linear 16;
+}
+
+@keyframes quakeShake {
+    0%   { transform: translate(0, 0); }
+    20%  { transform: translate(-7px, 4px); }
+    40%  { transform: translate(7px, -5px); }
+    60%  { transform: translate(-6px, -4px); }
+    80%  { transform: translate(6px, 5px); }
+    100% { transform: translate(0, 0); }
+}
+
+.web-source-pill {
+    border-color: var(--border-strong);
+    background: #F8FBFF;
+}
+
+
+/* ==========================================================================
+   DeepSeek Fun Lab: Nuke Easter Egg, Flood Rise Sim, AI Pins & AI Image Studio
+   ========================================================================== */
+.fun-pick-banner {
+    position: absolute;
+    top: 124px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 48;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 10px 7px 14px;
+    border-radius: 99px;
+    background: #0F2942;
+    color: #FFFFFF;
+    font-size: 0.78rem;
+    box-shadow: 0 12px 30px rgba(8, 25, 45, 0.34);
+    white-space: nowrap;
+}
+
+.fun-pick-banner.theme-nuke {
+    background: #7F1D1D;
+    border: 1.5px solid #FCA5A5;
+}
+
+.fun-pick-banner.theme-flood {
+    background: #1E3A8A;
+    border: 1.5px solid #93C5FD;
+}
+
+.fun-pick-icon { font-size: 1rem; line-height: 1; }
+.fun-pick-sub { opacity: 0.82; font-size: 0.72rem; margin-left: 4px; }
+
+.fun-pick-cancel {
+    border: 0;
+    background: rgba(255, 255, 255, 0.18);
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 99px;
+    cursor: pointer;
+}
+
+.fun-pick-cancel:hover { background: rgba(255, 255, 255, 0.32); }
+
+.fun-reticle {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 47;
+    pointer-events: none;
+    transform: translate(-100px, -100px);
+}
+
+.fun-reticle-ring {
+    position: absolute;
+    top: -22px;
+    left: -22px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 2px dashed #DC2626;
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.18);
+    animation: reticleSpin 5s linear infinite;
+}
+
+.fun-reticle.theme-flood .fun-reticle-ring {
+    border-color: #2563EB;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.22);
+}
+
+.fun-reticle-tag {
+    position: absolute;
+    top: 26px;
+    left: 0;
+    transform: translateX(-50%);
+    padding: 2px 7px;
+    border-radius: 99px;
+    background: #991B1B;
+    color: #fff;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+}
+
+.fun-reticle.theme-flood .fun-reticle-tag { background: #1D4ED8; }
+
+@keyframes reticleSpin {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+}
+
+.nuke-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 46;
+}
+
+.nuke-flash {
+    position: absolute;
+    inset: 0;
+    background: #FFFDF5;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 49;
+    transition: opacity 1.15s ease-out;
+}
+
+.nuke-flash.is-on {
+    opacity: 0.96;
+    transition: none;
+}
+
+.malaysia-gl-canvas.nuke-shake {
+    animation: nukeShake 0.11s linear 22;
+}
+
+@keyframes nukeShake {
+    0%   { transform: translate(0, 0); }
+    20%  { transform: translate(-11px, 7px); }
+    40%  { transform: translate(10px, -8px); }
+    60%  { transform: translate(-8px, -6px); }
+    80%  { transform: translate(8px, 6px); }
+    100% { transform: translate(0, 0); }
+}
+
+.nuke-gz-pin {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #FACC15;
+    color: #111827;
+    border: 2px solid #111827;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 900;
+    box-shadow: 0 4px 16px rgba(220, 38, 38, 0.55);
+    pointer-events: none;
+}
+
+.nuke-report-card {
+    position: absolute;
+    top: 124px;
+    right: 16px;
+    z-index: 44;
+    width: min(325px, calc(100vw - 32px));
+    padding: 12px 13px;
+    border-radius: 13px;
+    background: rgba(255, 255, 255, 0.97);
+    border: 1px solid var(--border-strong);
+    box-shadow: 0 14px 36px rgba(8, 25, 45, 0.24);
+    animation: sheetRise 0.24s var(--ease);
+}
+
+.nuke-card-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: #FEF08A;
+    color: #991B1B;
+    border: 1px solid #FACC15;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+    flex-shrink: 0;
+}
+
+.nuke-ring-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 8px;
+    padding: 7px 8px;
+    border-radius: 8px;
+    background: var(--bg-page);
+    border: 1px solid var(--border-line);
+}
+
+.nuke-ring-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.71rem;
+    color: var(--ink-2);
+}
+
+.nuke-ring-row strong {
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.nuke-ring-swatch {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    border: 1px solid rgba(15, 41, 66, 0.22);
+}
+
+.nuke-card-foot {
+    font-size: 0.65rem;
+    color: var(--ink-muted);
+    margin-top: 6px;
+}
+
+/* Rising Flood Simulator Badge */
+.sim-flood-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 99px;
+    background: #1D4ED8;
+    color: #FFFFFF;
+    border: 2px solid #FFFFFF;
+    font-size: 0.75rem;
+    box-shadow: 0 8px 20px rgba(29, 78, 216, 0.45);
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.sim-flood-badge span { font-size: 0.68rem; opacity: 0.92; }
+
+/* AI Custom Map Pins (NEVER transition transform on MapLibre markers!) */
+.ai-pin {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 99px;
+    background: #FFFFFF;
+    border: 1.5px solid var(--blue);
+    color: var(--ink);
+    font-size: 0.75rem;
+    font-weight: 700;
+    box-shadow: 0 6px 18px rgba(8, 47, 82, 0.22);
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.ai-pin:hover { background: var(--blue-soft); border-color: var(--blue-dark); z-index: 32; }
+.ai-pin-emoji { font-size: 0.9rem; line-height: 1; }
+
+/* AI Image Studio Floating Card (Pollinations.ai FLUX) */
+.ai-image-card {
+    position: fixed;
+    top: 124px;
+    right: 18px;
+    z-index: 44;
+    width: min(460px, calc(100vw - 32px));
+    border-radius: 14px;
+    background: #FFFFFF;
+    border: 1px solid var(--border-strong);
+    box-shadow: 0 18px 42px rgba(8, 47, 82, 0.25);
+    overflow: hidden;
+    animation: sheetRise 0.24s var(--ease);
+}
+
+.ai-image-head {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 10px;
+    background: var(--bg-page);
+    border-bottom: 1px solid var(--border-line);
+    overflow: hidden;
+}
+
+.ai-image-title {
+    flex: 1 1 0%;
+    min-width: 0;
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--ink);
+}
+
+.ai-image-stage {
+    position: relative;
+    width: 100%;
+    background: #0B1F33;
+    overflow: hidden;
+}
+
+.ai-image-stage img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.ai-image-loading {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: #E0F2FE;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 12px;
+    text-align: center;
+}
+
+.ai-image-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    font-size: 0.68rem;
+    background: #FFFFFF;
+    border-top: 1px solid var(--border-line);
+}
