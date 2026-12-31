@@ -53,9 +53,21 @@ foreach ($list as $name) {
 
     try {
         if (function_exists('fetch_district_jps_river')) {
-            $res = fetch_district_jps_river($district, 25);
-            if (is_array($res)) {
-                $rawData = isset($res['data']) && is_array($res['data']) ? $res['data'] : $res;
+            $res = fetch_district_jps_river($district);
+            if (is_array($res) && !empty($res['ok'])) {
+                if (isset($res['data']) && is_array($res['data'])) {
+                    $rawData = $res['data'];
+                } elseif (isset($res['name'])) {
+                    $rawData = [[
+                        'station'     => (string)$res['name'],
+                        'district'    => (string)($res['district'] ?? $district),
+                        'water_level' => $res['level_m'] ?? null,
+                        'rainfall_mm' => (float)($res['rain_1h_mm'] ?? 0.0),
+                        'status'      => (string)($res['status'] ?? 'NORMAL'),
+                    ]];
+                } else {
+                    $rawData = [];
+                }
                 $records = function_exists('flood_intel_normalize_records')
                     ? flood_intel_normalize_records($rawData)['records']
                     : $rawData;

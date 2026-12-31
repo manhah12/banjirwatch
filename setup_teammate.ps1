@@ -292,6 +292,23 @@ $SqlFile = Join-Path $Root 'database\banjirwatch.sql'
 if ($MysqlReady -and (Test-Path $SqlFile)) {
     $tblCount = (& $MysqlExe -u root -N -B -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='banjirwatch' AND table_name='flood_reports';" 2>$null | Out-String).Trim()
     if ((-not $ResetDb) -and ($tblCount -eq '1')) {
+        $ppsCount = (& $MysqlExe -u root -N -B -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='banjirwatch' AND table_name='pps_shelters';" 2>$null | Out-String).Trim()
+        $PpsSqlFile = Join-Path $Root 'database\pps_shelters.sql'
+        if (($ppsCount -ne '1') -and (Test-Path $PpsSqlFile)) {
+            Write-Host "      Adding new 'pps_shelters' table to existing 'banjirwatch' database ..." -ForegroundColor White
+            $psiPps = New-Object System.Diagnostics.ProcessStartInfo
+            $psiPps.FileName = $MysqlExe
+            $psiPps.Arguments = '--default-character-set=utf8mb4 -u root banjirwatch'
+            $psiPps.RedirectStandardInput = $true
+            $psiPps.RedirectStandardError = $true
+            $psiPps.UseShellExecute = $false
+            $psiPps.CreateNoWindow = $true
+            $procPps = [System.Diagnostics.Process]::Start($psiPps)
+            $ppsBytes = [System.IO.File]::ReadAllBytes($PpsSqlFile)
+            $procPps.StandardInput.BaseStream.Write($ppsBytes, 0, $ppsBytes.Length)
+            $procPps.StandardInput.Close()
+            $procPps.WaitForExit()
+        }
         Write-Host "      Database 'banjirwatch' already exists (kept your saved reports intact)." -ForegroundColor Green
         $DbStatus = 'Ready (existing data preserved)'
     } else {

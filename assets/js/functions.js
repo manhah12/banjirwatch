@@ -330,9 +330,14 @@
                 const badge = document.getElementById('servletStatusBadge');
                 if (badge) {
                     const isLocal = badge.dataset.local === '1';
-                    badge.innerHTML = d.source === 'java-servlet'
-                        ? '<span class="dot-live"></span> Java Servlet: Active'
-                        : (isLocal ? '<span class="dot-idle"></span> PHP Fallback (Tomcat off)' : '<span class="dot-live"></span> Risk Engine: PHP Active');
+                    const servletUrl = badge.dataset.servletUrl || '';
+                    if (d.source === 'java-servlet' && servletUrl) {
+                        badge.innerHTML = `<a href="${esc(servletUrl)}" target="_blank" rel="noopener" class="text-decoration-none text-reset d-inline-flex align-items-center gap-1" title="Open Java Servlet"><span class="dot-live"></span> Java Servlet: Active</a>`;
+                    } else {
+                        badge.innerHTML = isLocal
+                            ? '<span class="dot-live"></span> Risk Engine: PHP Active (Tomcat off)'
+                            : '<span class="dot-live"></span> Risk Engine: PHP Active';
+                    }
                 }
             })
             .catch(setBadgeFallback);

@@ -49,9 +49,21 @@ $error = null;
 
 try {
     if (function_exists('fetch_district_jps_river')) {
-        $res = fetch_district_jps_river($district, 30);
-        if (is_array($res)) {
-            $rawData = isset($res['data']) && is_array($res['data']) ? $res['data'] : $res;
+        $res = fetch_district_jps_river($district);
+        if (is_array($res) && !empty($res['ok'])) {
+            if (isset($res['data']) && is_array($res['data'])) {
+                $rawData = $res['data'];
+            } elseif (isset($res['name'])) {
+                $rawData = [[
+                    'station'     => (string)$res['name'],
+                    'district'    => (string)($res['district'] ?? $district),
+                    'water_level' => $res['level_m'] ?? null,
+                    'rainfall_mm' => (float)($res['rain_1h_mm'] ?? 0.0),
+                    'status'      => (string)($res['status'] ?? 'NORMAL'),
+                ]];
+            } else {
+                $rawData = [];
+            }
             $currentRecords = function_exists('flood_intel_normalize_records')
                 ? flood_intel_normalize_records($rawData)['records']
                 : $rawData;
@@ -60,6 +72,8 @@ try {
             if (function_exists('flood_intel_save_cache')) {
                 flood_intel_save_cache($district, ['data' => $currentRecords]);
             }
+        } elseif (is_array($res) && !empty($res['error'])) {
+            $error = (string)$res['error'];
         }
     } else {
         $error = 'fetch_district_jps_river() not defined yet in api/flood_intel.php.';

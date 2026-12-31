@@ -364,12 +364,12 @@ require_once __DIR__ . '/includes/header.php';
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
             <?php if ($showServletLink): ?>
-                <a href="<?= e($servletUrl) ?>" target="_blank" rel="noopener" class="servlet-badge text-decoration-none" id="servletStatusBadge" data-local="1" title="Open Java Servlet">
-                    <span class="dot-idle"></span> Checking Java Servlet...
-                </a>
+                <span class="servlet-badge" id="servletStatusBadge" data-local="1" data-servlet-url="<?= e($servletUrl) ?>">
+                    <span class="dot-idle"></span> Checking Risk Engine...
+                </span>
             <?php else: ?>
                 <span class="servlet-badge" id="servletStatusBadge" data-local="0">
-                    <span class="dot-live"></span> Risk Engine: Checking...
+                    <span class="dot-live"></span> Risk Engine: PHP Active
                 </span>
             <?php endif; ?>
             <a href="report_form.php" class="btn btn-civic btn-sm px-3"><i class="bi bi-plus-lg me-1"></i>New Report</a>

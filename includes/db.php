@@ -27,7 +27,7 @@ function get_db(): PDO
             PDO::ATTR_EMULATE_PREPARES   => false,
         ]);
         return $pdo;
-        } catch (PDOException $e) {
+    } catch (PDOException $e) {
         error_log('[BanjirWatch DB] ' . $e->getMessage());
         http_response_code(500);
         if (str_contains($_SERVER['REQUEST_URI'] ?? '', '/api/')) {
@@ -45,4 +45,44 @@ function get_db(): PDO
             . '</div>'
         );
     }
+}
+
+/**
+ * Ensures the pps_shelters table exists on databases initialized before PR #2.
+ * Creates and seeds the table once if missing, preserving existing data otherwise.
+ */
+function ensure_pps_shelters_table(PDO $pdo): void
+{
+    static $checked = false;
+    if ($checked) {
+        return;
+    }
+    $checked = true;
+
+    $exists = $pdo->query("SHOW TABLES LIKE 'pps_shelters'")->fetchColumn();
+    if ($exists !== false) {
+        return;
+    }
+
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS pps_shelters (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            name VARCHAR(140) NOT NULL UNIQUE,
+            district VARCHAR(80) NOT NULL,
+            capacity INT NOT NULL,
+            status ENUM('Open','Full','Closed') NOT NULL DEFAULT 'Open',
+            latitude DECIMAL(9,6) NOT NULL,
+            longitude DECIMAL(9,6) NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            INDEX idx_pps_district (district)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+
+    $pdo->exec("
+        INSERT IGNORE INTO pps_shelters (name, district, capacity, status, latitude, longitude) VALUES
+        ('Dewan UMPSA Gambang','Gambang',300,'Open',3.719800,103.120500),
+        ('Dewan Tun Razak Temerloh','Temerloh',450,'Open',3.450600,102.417600),
+        ('Dewan Konvensyen Sultan Hj Ahmad Shah','Pekan',500,'Closed',3.483600,103.399600),
+        ('Dewan Berlian MPK Chukai','Kemaman',350,'Full',4.233300,103.416700)
+    ");
 }

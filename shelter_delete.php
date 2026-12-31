@@ -7,10 +7,12 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verify_csrf($_POST['csrf_token'] ?
     set_flash('danger', 'Invalid delete request.');
 } else {
     try {
-        $stmt = get_db()->prepare('DELETE FROM pps_shelters WHERE id = ?');
+        $pdo = get_db();
+        ensure_pps_shelters_table($pdo);
+        $stmt = $pdo->prepare('DELETE FROM pps_shelters WHERE id = ?');
         $stmt->execute([$id]);
         set_flash($stmt->rowCount() ? 'success' : 'warning', $stmt->rowCount() ? 'Shelter deleted.' : 'Shelter already removed.');
-    } catch (PDOException $ex) {
+    } catch (Throwable $ex) {
         set_flash('danger', 'Failed to delete shelter.');
     }
 }
