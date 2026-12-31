@@ -137,9 +137,12 @@
     const singleIntel = document.querySelector('[data-single-intel]');
     if (singleIntel) {
         fetch('api/flood_intel.php?location=' + encodeURIComponent(singleIntel.dataset.singleIntel))
-            .then((r) => r.json())
+            .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
             .then((d) => {
-                if (!d.ok) return;
+                if (!d.ok) {
+                    singleIntel.textContent = d.error || 'Live telemetry unavailable';
+                    return;
+                }
                 const w = d.weather?.ok ? `${d.weather.temperature_c}°C, ${d.weather.rain_now_mm}mm rain` : 'Weather N/A';
                 const f = d.flood?.ok ? `River ${d.flood.river_discharge_m3s} m³/s` : '';
                 singleIntel.textContent = [w, f, `${d.risk_level} Risk`].filter(Boolean).join(' · ');
@@ -151,6 +154,7 @@
     const filterForm = document.getElementById('filterForm');
     const reportsGrid = document.getElementById('reportsGrid');
     const resultsCounter = document.getElementById('resultsCounter');
+    const reportsErrorAlert = document.getElementById('reportsErrorAlert');
     const filterQ = document.getElementById('filterQ');
     const filterDistrict = document.getElementById('filterDistrict');
     const filterSeverity = document.getElementById('filterSeverity');
@@ -171,11 +175,19 @@
         });
 
         reportsGrid.style.opacity = '0.55';
+        if (reportsErrorAlert) reportsErrorAlert.hidden = true;
         try {
             const res = await fetch('api/reports.php?' + params.toString());
+            if (!res.ok) throw new Error('HTTP ' + res.status);
             const data = await res.json();
             reportsGrid.style.opacity = '1';
-            if (!data.ok) return;
+            if (!data.ok) {
+                if (reportsErrorAlert) {
+                    reportsErrorAlert.textContent = data.error || 'Could not refresh flood reports right now.';
+                    reportsErrorAlert.hidden = false;
+                }
+                return;
+            }
 
             if (resultsCounter) {
                 resultsCounter.textContent = `Showing ${data.count} ${data.count === 1 ? 'report' : 'reports'}`;
@@ -228,6 +240,10 @@
             }).join('');
         } catch {
             reportsGrid.style.opacity = '1';
+            if (reportsErrorAlert) {
+                reportsErrorAlert.textContent = 'Unable to refresh live reports right now. Please check your connection and try again.';
+                reportsErrorAlert.hidden = false;
+            }
         }
     }
 
@@ -265,6 +281,7 @@
         }
         if (filterSeverity) filterSeverity.value = filters.severity || '';
         if (filterRoad) filterRoad.value = filters.road || '';
+        if (filterVerified && filters.verified !== undefined) filterVerified.value = filters.verified || '';
         if (filterSort) filterSort.value = filters.sort || 'newest';
         sevTabs.forEach((p) => p.classList.toggle('active', p.dataset.severity === (filters.severity || '')));
         fetchAndRenderReports(true);
@@ -290,10 +307,22 @@
 
     // 5. Admin Java Servlet Bridge KPIs (admin.php)
     if (document.body.dataset.page === 'admin.php') {
+        const setBadgeFallback = () => {
+            const badge = document.getElementById('servletStatusBadge');
+            if (!badge) return;
+            const isLocal = badge.dataset.local === '1';
+            badge.innerHTML = isLocal
+                ? '<span class="dot-idle"></span> PHP Fallback (Tomcat off)'
+                : '<span class="dot-live"></span> Risk Engine: PHP Active';
+        };
+
         fetch('api/servlet_bridge.php')
-            .then((r) => r.json())
+            .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
             .then((d) => {
-                if (!d.ok) return;
+                if (!d.ok) {
+                    setBadgeFallback();
+                    return;
+                }
                 const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
                 set('kpiCritical', d.critical_reports);
                 set('kpiPendingAid', d.pending_aid);
@@ -306,12 +335,17 @@
                         : (isLocal ? '<span class="dot-idle"></span> PHP Fallback (Tomcat off)' : '<span class="dot-live"></span> Risk Engine: PHP Active');
                 }
             })
-            .catch(() => {});
+            .catch(setBadgeFallback);
 
         // Populate Admin Edit User modal cleanly from row attributes
         const editUserModalEl = document.getElementById('editUserModal');
+        const editUserForm = editUserModalEl?.querySelector('form');
         document.querySelectorAll('.edit-user-btn').forEach((btn) => {
             btn.addEventListener('click', () => {
+                if (editUserForm) {
+                    editUserForm.classList.remove('was-validated');
+                    editUserForm.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
+                }
                 const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
                 setVal('eu_id', btn.dataset.id);
                 setVal('eu_full_name', btn.dataset.name);

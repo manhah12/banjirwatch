@@ -39,11 +39,17 @@ header('Accept-Ranges: bytes');
 header('Cache-Control: public, max-age=1800');
 
 if (!empty($_SERVER['HTTP_RANGE']) && preg_match('/bytes=(\d*)-(\d*)/i', (string)$_SERVER['HTTP_RANGE'], $m)) {
-    if ($m[1] !== '') {
-        $start = (int)$m[1];
-    }
-    if ($m[2] !== '') {
-        $end = (int)$m[2];
+    if ($m[1] === '' && $m[2] !== '') {
+        $suffix = (int)$m[2];
+        $start = max(0, $size - $suffix);
+        $end = $size - 1;
+    } else {
+        if ($m[1] !== '') {
+            $start = (int)$m[1];
+        }
+        if ($m[2] !== '') {
+            $end = (int)$m[2];
+        }
     }
     if ($start > $end || $start >= $size) {
         http_response_code(416);

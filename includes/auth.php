@@ -4,6 +4,12 @@
  */
 
 if (session_status() === PHP_SESSION_NONE) {
+    if (!headers_sent()) {
+        session_set_cookie_params([
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+    }
     session_start();
 }
 
@@ -12,6 +18,15 @@ require_once __DIR__ . '/db.php';
 function e(?string $value): string
 {
     return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+function utf8_initial(?string $name, string $fallback = 'U'): string
+{
+    $clean = trim((string)$name);
+    if ($clean === '') {
+        return $fallback;
+    }
+    return strtoupper(mb_substr($clean, 0, 1));
 }
 
 function current_user(): ?array

@@ -8,7 +8,8 @@ if (is_logged_in()) {
 
 $errors = [];
 $email = '';
-$next = $_GET['next'] ?? $_POST['next'] ?? 'index.php';
+$rawNext = $_GET['next'] ?? $_POST['next'] ?? 'index.php';
+$next = is_string($rawNext) ? $rawNext : 'index.php';
 if (!preg_match('/^[a-zA-Z0-9_\-\/\.\?\=&%#]+$/', $next) || str_starts_with($next, '//')) {
     $next = 'index.php';
 }

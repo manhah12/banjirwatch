@@ -46,9 +46,18 @@
                         ? `<span class="text-success fw-semibold">Set (${esc(d.gemini_masked)})</span>`
                         : '<span class="text-muted">Using keyless fallback</span>';
                 }
+            } else {
+                if (apiDsStatus) apiDsStatus.textContent = 'Restricted';
+                if (apiGmStatus) apiGmStatus.textContent = 'Restricted';
+                if (apiFeedback) {
+                    apiFeedback.className = 'small mt-2 text-warning-emphasis fw-semibold';
+                    apiFeedback.textContent = d.error || 'Administrator access is required to manage API keys.';
+                    apiFeedback.hidden = false;
+                }
             }
         } catch {
             if (apiDsStatus) apiDsStatus.textContent = 'Unavailable';
+            if (apiGmStatus) apiGmStatus.textContent = 'Unavailable';
         }
     }
 

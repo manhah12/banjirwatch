@@ -83,8 +83,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (mb_strlen($old['description']) < 12 || mb_strlen($old['description']) > 1200) {
         $errors['description'] = 'Provide a clear situation update (12–1200 characters).';
     }
-    if ($old['image_url'] === '' || !filter_var($old['image_url'], FILTER_VALIDATE_URL) || !preg_match('/^https?:\/\//i', $old['image_url'])) {
-        $errors['image_url'] = 'Provide a valid http(s) photo URL or choose a preset below.';
+    if ($old['image_url'] === '' || mb_strlen($old['image_url']) > 500 || !filter_var($old['image_url'], FILTER_VALIDATE_URL) || !preg_match('/^https?:\/\//i', $old['image_url'])) {
+        $errors['image_url'] = 'Provide a valid http(s) photo URL (max 500 chars) or choose a preset below.';
     }
 
     // Duplicate check on both create and edit
@@ -182,7 +182,7 @@ require_once __DIR__ . '/includes/header.php';
                         <div class="col-sm-6">
                             <label for="district" class="form-label small fw-semibold">District / Town</label>
                             <input type="text" class="form-control <?= isset($errors['district']) ? 'is-invalid' : '' ?>"
-                                   id="district" name="district" value="<?= e($old['district']) ?>" list="distOpts" required>
+                                   id="district" name="district" value="<?= e($old['district']) ?>" maxlength="80" list="distOpts" required>
                             <datalist id="distOpts">
                                 <?php foreach (array_keys(MONITORED_DISTRICTS) as $d): ?>
                                     <option value="<?= e($d) ?>">
@@ -194,7 +194,7 @@ require_once __DIR__ . '/includes/header.php';
                         <div class="col-sm-6">
                             <label for="state" class="form-label small fw-semibold">State</label>
                             <input type="text" class="form-control <?= isset($errors['state']) ? 'is-invalid' : '' ?>"
-                                   id="state" name="state" value="<?= e($old['state']) ?>" placeholder="e.g. Pahang" required>
+                                   id="state" name="state" value="<?= e($old['state']) ?>" maxlength="60" placeholder="e.g. Pahang" required>
                             <div class="invalid-feedback"><?= e($errors['state'] ?? 'Enter state.') ?></div>
                         </div>
 
@@ -205,6 +205,7 @@ require_once __DIR__ . '/includes/header.php';
                                     <option value="<?= e($lvl) ?>" <?= $old['severity'] === $lvl ? 'selected' : '' ?>><?= e($lvl) ?></option>
                                 <?php endforeach; ?>
                             </select>
+                            <div class="invalid-feedback"><?= e($errors['severity'] ?? 'Select a valid severity level.') ?></div>
                         </div>
 
                         <div class="col-sm-4">
@@ -222,6 +223,7 @@ require_once __DIR__ . '/includes/header.php';
                                     <option value="<?= e($rs) ?>" <?= $old['road_status'] === $rs ? 'selected' : '' ?>><?= e($rs) ?></option>
                                 <?php endforeach; ?>
                             </select>
+                            <div class="invalid-feedback"><?= e($errors['road_status'] ?? 'Select a valid road condition.') ?></div>
                         </div>
 
                         <div class="col-12">
@@ -242,7 +244,7 @@ require_once __DIR__ . '/includes/header.php';
                         <div class="col-12">
                             <label for="image_url" class="form-label small fw-semibold">Photo URL <span class="text-muted fw-normal">(or pick a scene below)</span></label>
                             <input type="url" class="form-control <?= isset($errors['image_url']) ? 'is-invalid' : '' ?>"
-                                   id="image_url" name="image_url" value="<?= e($old['image_url']) ?>" required>
+                                   id="image_url" name="image_url" maxlength="500" value="<?= e($old['image_url']) ?>" required>
                             <div class="invalid-feedback"><?= e($errors['image_url'] ?? 'Enter a valid image URL.') ?></div>
 
                             <div class="photo-preset-grid mt-2">

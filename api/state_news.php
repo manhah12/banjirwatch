@@ -89,7 +89,7 @@ if ($thumb === '') {
         'https://images.unsplash.com/photo-1503899036084-c55cdd92da26?auto=format&fit=crop&w=320&q=80',
         'https://images.unsplash.com/photo-1633376235689-59a1b2c57249?auto=format&fit=crop&w=320&q=80',
     ];
-    $thumb = $fallbackPhotos[crc32($negeri) % count($fallbackPhotos)];
+    $thumb = $fallbackPhotos[abs(crc32($negeri)) % count($fallbackPhotos)];
 }
 
 $payload = json_encode([

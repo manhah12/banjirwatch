@@ -79,8 +79,8 @@ $flash = get_flash();
                     </a>
                     <div class="dropdown">
                         <button class="btn btn-user-menu btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                            <span class="avatar-dot"><?= e(strtoupper(substr($user['full_name'], 0, 1))) ?></span>
-                            <span><?= e(explode(' ', $user['full_name'])[0]) ?></span>
+                            <span class="avatar-dot"><?= e(utf8_initial($user['full_name'] ?? 'U')) ?></span>
+                            <span><?= e(explode(' ', trim((string)($user['full_name'] ?? 'User')))[0]) ?></span>
                             <?php if (is_admin()): ?><span class="role-mini">Admin</span><?php endif; ?>
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end shadow-sm border mt-2">
@@ -107,9 +107,11 @@ $flash = get_flash();
     </div>
 </nav>
 
-<?php if ($flash): ?>
-<div class="container mt-3">
-    <div class="alert alert-<?= e($flash['type']) ?> alert-dismissible fade show border-0 shadow-sm mb-0" role="alert">
+<?php if ($flash):
+    $flashType = in_array($flash['type'] ?? '', ['success', 'danger', 'warning', 'info'], true) ? $flash['type'] : 'info';
+?>
+<div class="container mt-3 flash-banner-wrap">
+    <div class="alert alert-<?= e($flashType) ?> alert-dismissible fade show border-0 shadow-sm mb-0" role="alert">
         <i class="bi bi-info-circle-fill me-2"></i><?= e($flash['message']) ?>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>

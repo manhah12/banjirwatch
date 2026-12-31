@@ -168,7 +168,7 @@
                 if (permManualInput) permManualInput.value = '';
                 if (editorCard) editorCard.hidden = false;
                 if (flyAndScan) {
-                    renderIntelSection(d, null, null, true);
+                    Core.renderIntelSection?.(d, null, null, true);
                     if (window.__openDockSheet) window.__openDockSheet('ai');
                 }
             } catch {
@@ -203,7 +203,7 @@
                         const lat = pos.coords.latitude;
                         const lng = pos.coords.longitude;
                         if (isMYCoord(lat, lng)) {
-                            const st = findMalaysiaState(lng, lat) || 'Malaysia';
+                            const st = Core.findMalaysiaState?.(lng, lat) || 'Malaysia';
                             setUserHereLocation({ lat, lng, label: st, source: 'via GPS' }, true);
                             if (editorCard) editorCard.hidden = false;
                         } else {

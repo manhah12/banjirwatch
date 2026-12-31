@@ -390,6 +390,9 @@ $messages[] = ['role' => 'user', 'content' => $userMessage];
 
 function call_deepseek_api(string $apiUrl, string $apiKey, array $body): array
 {
+    if (!function_exists('curl_init')) {
+        return ['ok' => false, 'error' => 'Server cURL extension is required to reach DeepSeek API.'];
+    }
     $json = json_encode($body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     $ch = curl_init($apiUrl);
     curl_setopt_array($ch, [
@@ -433,7 +436,6 @@ $dossierIntel  = null;
 
 function run_ai_tool(string $name, array $args, string $currentPage, ?array $userLoc, array &$clientActions, array &$actionLabels, ?array &$dossierIntel): array
 {
-    $pdo = get_db();
 
     if ($name === 'play_youtube_video') {
         $query = trim((string)($args['query'] ?? ''));
@@ -538,6 +540,7 @@ function run_ai_tool(string $name, array $args, string $currentPage, ?array $use
         // flood_tour: build stops from live MySQL Critical/Warning/Watch reports
         $stops = [];
         try {
+            $pdo = get_db();
             $stmt = $pdo->query("SELECT district, state, severity, water_depth_cm, title FROM flood_reports WHERE severity IN ('Critical','Warning','Watch') ORDER BY FIELD(severity,'Critical','Warning','Watch'), water_depth_cm DESC LIMIT 5");
             foreach ($stmt->fetchAll() as $row) {
                 $r = resolve_malaysia_place((string)$row['district']);
@@ -862,6 +865,7 @@ function run_ai_tool(string $name, array $args, string $currentPage, ?array $use
 
         $topReports = [];
         try {
+            $pdo = get_db();
             $stmt = $pdo->query("SELECT id, title, district, state, severity, water_depth_cm, road_status, pps_shelter FROM flood_reports WHERE severity IN ('Critical','Warning') ORDER BY FIELD(severity,'Critical','Warning'), water_depth_cm DESC LIMIT 5");
             $topReports = $stmt->fetchAll();
         } catch (Throwable $e) {
@@ -949,10 +953,16 @@ function run_ai_tool(string $name, array $args, string $currentPage, ?array $use
             $params[] = $road;
         }
 
+        $orderBy = match ($sort) {
+            'newest' => 'created_at DESC',
+            'depth'  => 'water_depth_cm DESC, created_at DESC',
+            default  => "FIELD(severity, 'Critical', 'Warning', 'Watch', 'Cleared'), water_depth_cm DESC",
+        };
         $sql = 'SELECT id, title, district, state, severity, water_depth_cm, road_status, pps_shelter FROM flood_reports';
         if ($where) $sql .= ' WHERE ' . implode(' AND ', $where);
-        $sql .= " ORDER BY FIELD(severity, 'Critical', 'Warning', 'Watch', 'Cleared'), water_depth_cm DESC LIMIT 10";
+        $sql .= ' ORDER BY ' . $orderBy . ' LIMIT 10';
 
+        $pdo = get_db();
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
         $rows = $stmt->fetchAll();
@@ -986,6 +996,7 @@ function run_ai_tool(string $name, array $args, string $currentPage, ?array $use
 
     if ($name === 'open_report') {
         $id = (int)($args['report_id'] ?? 0);
+        $pdo = get_db();
         $stmt = $pdo->prepare('SELECT id, title, district, severity FROM flood_reports WHERE id = ? LIMIT 1');
         $stmt->execute([$id]);
         $row = $stmt->fetch();
@@ -1059,7 +1070,11 @@ for ($round = 0; $round < 3; $round++) {
         $fnName = $tc['function']['name'] ?? '';
         $fnArgs = json_decode((string)($tc['function']['arguments'] ?? '{}'), true);
         if (!is_array($fnArgs)) $fnArgs = [];
-        $result = run_ai_tool($fnName, $fnArgs, $currentPage, $userLoc, $clientActions, $actionLabels, $dossierIntel);
+        try {
+            $result = run_ai_tool($fnName, $fnArgs, $currentPage, $userLoc, $clientActions, $actionLabels, $dossierIntel);
+        } catch (Throwable $e) {
+            $result = ['ok' => false, 'error' => 'Tool temporarily unavailable.'];
+        }
         $messages[] = [
             'role'         => 'tool',
             'tool_call_id' => $tc['id'],

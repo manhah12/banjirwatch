@@ -187,7 +187,9 @@
 
         const warnBox = document.getElementById('metWarningsList');
         if (warnBox) {
-            if (!warnings.length) {
+            if (data.met_warnings && data.met_warnings.ok === false) {
+                warnBox.innerHTML = `<div class="small text-warning-emphasis p-2 bg-light rounded-2"><i class="bi bi-wifi-off me-1"></i>${esc(data.met_warnings.error || 'MetMalaysia warnings temporarily unavailable.')}</div>`;
+            } else if (!warnings.length) {
                 warnBox.innerHTML = `<div class="small text-muted p-2 bg-light rounded-2"><i class="bi bi-check-circle text-success me-1"></i>No active MetMalaysia severe warnings right now.</div>`;
             } else {
                 warnBox.innerHTML = warnings.slice(0, 3).map((w) => {
@@ -215,7 +217,9 @@
         const newsBox = document.getElementById('liveNewsList');
         if (newsBox) {
             const articles = data.news?.articles || [];
-            if (!articles.length) {
+            if (data.news && data.news.ok === false) {
+                newsBox.innerHTML = `<div class="small text-warning-emphasis"><i class="bi bi-wifi-off me-1"></i>${esc(data.news.error || 'Live banjir news feed temporarily unavailable.')}</div>`;
+            } else if (!articles.length) {
                 newsBox.innerHTML = `<div class="small text-muted">No recent banjir headlines found for ${esc(placeName)}.</div>`;
             } else {
                 newsBox.innerHTML = articles.slice(0, 5).map((a) => `
@@ -233,6 +237,21 @@
 
     let intelReqSeq = 0;
 
+    function showIntelUnavailable(label, msg) {
+        const summaryEl = document.getElementById('dossierSummary');
+        const riskEl = document.getElementById('liveCityRisk');
+        const sheetRisk = document.getElementById('sheetRiskBadge');
+        if (summaryEl) {
+            summaryEl.textContent = msg || `Live weather and flood telemetry for ${label || 'this area'} is temporarily unavailable. Please retry shortly.`;
+        }
+        [riskEl, sheetRisk].forEach((el) => {
+            if (el) {
+                el.className = 'status-pill status-watch';
+                el.textContent = 'Offline';
+            }
+        });
+    }
+
     async function loadLiveIntel(city, shouldZoom = false, openSummary = false) {
         const seq = ++intelReqSeq;
         let alreadyFlew = false;
@@ -244,11 +263,18 @@
         }
         try {
             const res = await fetch('api/flood_intel.php?location=' + encodeURIComponent(city));
+            if (!res.ok) throw new Error('HTTP ' + res.status);
             const data = await res.json();
             if (seq !== intelReqSeq) return; // ignore stale response if user clicked another town!
+            if (!data.ok) {
+                showIntelUnavailable(city, data.error);
+                return;
+            }
             renderIntelSection(data, null, null, shouldZoom && !alreadyFlew);
             if (openSummary && window.__openDockSheet) window.__openDockSheet('ai');
-        } catch { /* ignore */ }
+        } catch {
+            if (seq === intelReqSeq) showIntelUnavailable(city);
+        }
     }
 
     async function loadCoordIntel(lat, lng, stateName = '', label = '') {
@@ -259,11 +285,18 @@
             const stateQs = stateName ? `&state=${encodeURIComponent(stateName)}` : '';
             const labelQs = label ? `&label=${encodeURIComponent(label)}` : '';
             const res = await fetch(`api/flood_intel.php?lat=${encodeURIComponent(lat.toFixed(5))}&lng=${encodeURIComponent(lng.toFixed(5))}${stateQs}${labelQs}`);
+            if (!res.ok) throw new Error('HTTP ' + res.status);
             const data = await res.json();
-            if (seq !== intelReqSeq || !data.ok) return;
+            if (seq !== intelReqSeq) return;
+            if (!data.ok) {
+                showIntelUnavailable(label || stateName, data.error);
+                return;
+            }
             renderIntelSection(data, null, null, false);
             if (window.__openDockSheet) window.__openDockSheet('ai');
-        } catch { /* ignore */ }
+        } catch {
+            if (seq === intelReqSeq) showIntelUnavailable(label || stateName);
+        }
     }
 
     Core.renderIntelSection = renderIntelSection;

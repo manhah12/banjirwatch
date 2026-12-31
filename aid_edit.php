@@ -76,8 +76,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($ppl === false || $ppl < 1 || $ppl > 200) {
         $errors['people_count'] = 'Enter between 1 and 200 affected people.';
     }
-    if (!preg_match('/^[0-9\-\+\s]{8,20}$/', $old['contact_phone'])) {
-        $errors['contact_phone'] = 'Enter a valid contact phone number (e.g. 013-8845120).';
+    if (!is_valid_phone($old['contact_phone'])) {
+        $errors['contact_phone'] = 'Enter a valid contact phone number (7–15 digits, e.g. 013-8845120).';
     }
     if (mb_strlen($old['notes']) > 300) {
         $errors['notes'] = 'Notes must be 300 characters or fewer.';
@@ -182,7 +182,7 @@ require_once __DIR__ . '/includes/header.php';
                         <div class="col-sm-8">
                             <label for="contact_phone" class="form-label small fw-semibold">Contact Phone</label>
                             <input type="text" class="form-control <?= isset($errors['contact_phone']) ? 'is-invalid' : '' ?>"
-                                   id="contact_phone" name="contact_phone"
+                                   id="contact_phone" name="contact_phone" maxlength="20"
                                    value="<?= e($old['contact_phone']) ?>" placeholder="013-8845120" required>
                             <div class="invalid-feedback"><?= e($errors['contact_phone'] ?? 'Enter a valid phone number.') ?></div>
                         </div>

@@ -58,8 +58,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'reque
     if ($ppl === false || $ppl < 1 || $ppl > 200) {
         $aidErrors['people_count'] = 'Enter between 1 and 200 affected people.';
     }
-    if (!preg_match('/^[0-9\-\+\s]{8,20}$/', $oldAid['contact_phone'])) {
-        $aidErrors['contact_phone'] = 'Enter a valid contact phone number (e.g. 013-8845120).';
+    if (!is_valid_phone($oldAid['contact_phone'])) {
+        $aidErrors['contact_phone'] = 'Enter a valid contact phone number (7–15 digits, e.g. 013-8845120).';
     }
     if (mb_strlen($oldAid['notes']) > 300) {
         $aidErrors['notes'] = 'Notes must be under 300 characters.';
@@ -147,7 +147,7 @@ require_once __DIR__ . '/includes/header.php';
         <div class="col-lg-5 reveal-up" style="--delay: 0.08s;">
             <div class="surface-card p-4 sticky-lg-top" style="top: 90px;">
                 <div class="d-flex align-items-center gap-3 pb-3 mb-3 border-bottom">
-                    <span class="avatar-dot avatar-lg"><?= e(strtoupper(substr($report['reporter_name'], 0, 1))) ?></span>
+                    <span class="avatar-dot avatar-lg"><?= e(utf8_initial($report['reporter_name'], 'U')) ?></span>
                     <div>
                         <div class="small text-muted">Reported by</div>
                         <div class="fw-semibold"><?= e($report['reporter_name']) ?></div>
@@ -210,7 +210,7 @@ require_once __DIR__ . '/includes/header.php';
                             <div class="col-7">
                                 <label for="contact_phone" class="form-label small fw-semibold">Contact Phone</label>
                                 <input type="text" class="form-control <?= isset($aidErrors['contact_phone']) ? 'is-invalid' : '' ?>"
-                                       id="contact_phone" name="contact_phone"
+                                       id="contact_phone" name="contact_phone" maxlength="20"
                                        value="<?= e($oldAid['contact_phone']) ?>" placeholder="013-8845120" required>
                                 <div class="invalid-feedback"><?= e($aidErrors['contact_phone'] ?? 'Enter phone number.') ?></div>
                             </div>

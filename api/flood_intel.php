@@ -486,8 +486,12 @@ function fetch_banjir_news(string $location): array
         return ['ok' => false, 'articles' => [], 'error' => 'Live news feed temporarily unavailable.'];
     }
 
+    if (!function_exists('simplexml_load_string')) {
+        return ['ok' => false, 'articles' => [], 'error' => 'XML parser unavailable on server.'];
+    }
     libxml_use_internal_errors(true);
     $xml = @simplexml_load_string($res['body']);
+    libxml_clear_errors();
     if (!$xml || empty($xml->channel->item)) {
         return ['ok' => true, 'articles' => []];
     }
@@ -507,7 +511,8 @@ function fetch_banjir_news(string $location): array
             $title = substr($title, 0, -strlen(' - ' . $src));
         }
 
-        $prettyDate = $pub !== '' ? date('d M Y, H:i', strtotime($pub)) : 'Recent';
+        $pubTs = $pub !== '' ? strtotime($pub) : false;
+        $prettyDate = $pubTs !== false ? date('d M Y, H:i', $pubTs) : 'Recent';
         $articles[] = [
             'title'     => $title,
             'source'    => $src !== '' ? $src : 'Malaysia News',
@@ -680,7 +685,8 @@ function fetch_location_intel(string $locationQuery, ?float $overrideLat = null,
 
             $wDeg = (float)($c['wind_direction_10m'] ?? 0);
             $dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-            $wCompass = $dirs[(int)round((($wDeg % 360) + 360) % 360 / 45) % 8];
+            $wNorm = ((((int)round($wDeg)) % 360) + 360) % 360;
+            $wCompass = $dirs[(int)round($wNorm / 45) % 8];
 
             $weather = [
                 'ok'            => true,
@@ -723,7 +729,7 @@ function fetch_location_intel(string $locationQuery, ?float $overrideLat = null,
                 'ok'            => true,
                 'wave_height_m' => round((float)$mc['wave_height'], 2),
                 'wave_period_s' => round((float)($mc['wave_period'] ?? 0), 1),
-                'sea_temp_c'    => $mc['sea_surface_temperature'] !== null ? round((float)$mc['sea_surface_temperature'], 1) : null,
+                'sea_temp_c'    => isset($mc['sea_surface_temperature']) && $mc['sea_surface_temperature'] !== null ? round((float)$mc['sea_surface_temperature'], 1) : null,
             ];
         }
     }
@@ -774,11 +780,11 @@ function fetch_location_intel(string $locationQuery, ?float $overrideLat = null,
     try {
         $pdo = get_db();
         $stmt = $pdo->prepare(
-            'SELECT id, title, district, state, severity, water_depth_cm, road_status, pps_shelter
+            "SELECT id, title, district, state, severity, water_depth_cm, road_status, pps_shelter
              FROM flood_reports
              WHERE LOWER(district) LIKE LOWER(?) OR LOWER(state) LIKE LOWER(?) OR LOWER(title) LIKE LOWER(?)
-             ORDER BY FIELD(severity, "Critical", "Warning", "Watch", "Cleared"), water_depth_cm DESC
-             LIMIT 6'
+             ORDER BY FIELD(severity, 'Critical', 'Warning', 'Watch', 'Cleared'), water_depth_cm DESC
+             LIMIT 6"
         );
         $like = '%' . $place['name'] . '%';
         $stmt->execute([$like, $like, $like]);

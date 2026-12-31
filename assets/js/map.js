@@ -71,6 +71,7 @@
         }
         return null;
     }
+    Core.findMalaysiaState = findMalaysiaState;
 
     async function loadMalaysiaLandPolygons() {
         try {
@@ -341,15 +342,21 @@
     async function loadMalaysiaAtmosphere() {
         try {
             const res = await fetch('api/atmosphere.php');
+            if (!res.ok) throw new Error('HTTP ' + res.status);
             const data = await res.json();
-            if (!data.ok) return;
+            if (!data.ok) {
+                setNat('natRain', '\u2013');
+                return;
+            }
 
             if (Array.isArray(data.rain_cells)) {
                 natState.rainCells = data.rain_cells;
                 const total = Number(data.land_station_count || 19);
                 setNat('natRain', `${data.rain_cells.length}/${total}`, data.rain_cells.length >= total / 2);
             }
-        } catch { /* ignore */ }
+        } catch {
+            setNat('natRain', '\u2013');
+        }
     }
 
     // Official Malaysia JPS / Public Infobanjir River Water-Level Gauge Layer (api.data.gov.my/flood-warning)
@@ -357,8 +364,12 @@
         if (!S.glMap || !S.mapReady) return;
         try {
             const res = await fetch('api/rivers.php');
+            if (!res.ok) throw new Error('HTTP ' + res.status);
             const data = await res.json();
-            if (!data.ok || !Array.isArray(data.stations) || !data.stations.length) return;
+            if (!data.ok || !Array.isArray(data.stations) || !data.stations.length) {
+                setNat('natRivers', '\u2013');
+                return;
+            }
             natState.alertRivers = data.stations
                 .filter((s) => ['ALERT', 'WARNING', 'DANGER'].includes(s.status))
                 .sort((a, b) => Number(b.fill_pct) - Number(a.fill_pct));
@@ -592,7 +603,9 @@
                 });
                 syncMarkerVisibilityRef?.(true);
             });
-        } catch { /* ignore if JPS API unreachable */ }
+        } catch {
+            setNat('natRivers', '\u2013');
+        }
     }
 
     function applySatelliteMode() {

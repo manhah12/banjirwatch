@@ -9,7 +9,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verify_csrf($_POST['csrf_token'] ?
 }
 
 $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
-$returnTo = ($_POST['return_to'] ?? '') === 'admin' && is_admin() ? 'admin.php' : 'my_activity.php';
+$rawReturn = (string)($_POST['return_to'] ?? '');
+$returnTo = ($rawReturn === 'admin' && is_admin()) ? 'admin.php?tab=reports' : 'my_activity.php?tab=reports';
 
 if (!$id) {
     set_flash('warning', 'Invalid report ID.');

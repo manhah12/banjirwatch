@@ -5,6 +5,11 @@
     'use strict';
 
     const PHONE_RX = /^[0-9\-\+\s]{8,20}$/;
+    const isValidPhone = (val) => {
+        if (!PHONE_RX.test(val)) return false;
+        const digits = val.replace(/\D/g, '').length;
+        return digits >= 7 && digits <= 15;
+    };
 
     document.querySelectorAll('form.needs-validation').forEach((form) => {
         const mode = form.dataset.validate || '';
@@ -19,7 +24,7 @@
                 const phone = form.querySelector('#phone');
                 if (phone) {
                     const v = phone.value.trim();
-                    phone.setCustomValidity(v !== '' && !PHONE_RX.test(v) ? 'Invalid phone format.' : '');
+                    phone.setCustomValidity(v !== '' && !isValidPhone(v) ? 'Invalid phone format (7–15 digits).' : '');
                 }
             }
             if (mode === 'profile') {
@@ -33,21 +38,21 @@
                 const phone = form.querySelector('#phone');
                 if (phone) {
                     const v = phone.value.trim();
-                    phone.setCustomValidity(v !== '' && !PHONE_RX.test(v) ? 'Invalid phone format.' : '');
+                    phone.setCustomValidity(v !== '' && !isValidPhone(v) ? 'Invalid phone format (7–15 digits).' : '');
                 }
             }
             if (mode === 'admin-user' || mode === 'admin-user-edit') {
                 const phone = form.querySelector('input[name="phone"]');
                 if (phone) {
                     const v = phone.value.trim();
-                    phone.setCustomValidity(v !== '' && !PHONE_RX.test(v) ? 'Invalid phone format.' : '');
+                    phone.setCustomValidity(v !== '' && !isValidPhone(v) ? 'Invalid phone format (7–15 digits).' : '');
                 }
             }
             if (mode === 'aid') {
                 const phone = form.querySelector('#contact_phone');
                 if (phone) {
                     const v = phone.value.trim();
-                    phone.setCustomValidity(!PHONE_RX.test(v) ? 'Enter a valid phone number.' : '');
+                    phone.setCustomValidity(!isValidPhone(v) ? 'Enter a valid phone number (7–15 digits).' : '');
                 }
                 const notes = form.querySelector('#notes');
                 if (notes) {
@@ -63,7 +68,8 @@
             if (mode === 'report') {
                 const img = form.querySelector('#image_url');
                 if (img) {
-                    img.setCustomValidity(!/^https?:\/\/.+/i.test(img.value.trim()) ? 'Enter a valid http(s) URL.' : '');
+                    const v = img.value.trim();
+                    img.setCustomValidity((!/^https?:\/\/.+/i.test(v) || v.length > 500) ? 'Enter a valid http(s) URL (max 500 chars).' : '');
                 }
                 const pps = form.querySelector('#pps_shelter');
                 if (pps) {
@@ -72,10 +78,16 @@
             }
         };
 
-        form.addEventListener('input', () => {
+        const handleFieldUpdate = (e) => {
+            if (e.target && e.target.classList) {
+                e.target.classList.remove('is-invalid');
+            }
             runCustomChecks();
             if (form.classList.contains('was-validated')) form.checkValidity();
-        });
+        };
+
+        form.addEventListener('input', handleFieldUpdate);
+        form.addEventListener('change', handleFieldUpdate);
 
         form.addEventListener('submit', (e) => {
             runCustomChecks();
@@ -95,6 +107,8 @@
             if (emailEl && passEl) {
                 emailEl.value = btn.dataset.email || '';
                 passEl.value = btn.dataset.pass || '';
+                emailEl.classList.remove('is-invalid');
+                passEl.classList.remove('is-invalid');
                 emailEl.focus();
             }
         });
@@ -108,6 +122,7 @@
             btn.addEventListener('click', () => {
                 imageInput.value = btn.dataset.url || '';
                 imageInput.setCustomValidity('');
+                imageInput.classList.remove('is-invalid');
                 presetButtons.forEach((b) => b.classList.remove('selected'));
                 btn.classList.add('selected');
             });

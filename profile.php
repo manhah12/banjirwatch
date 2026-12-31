@@ -70,11 +70,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (mb_strlen($old['full_name']) < 2 || mb_strlen($old['full_name']) > 100) {
             $errors['full_name'] = 'Name must be between 2 and 100 characters.';
         }
-        if ($old['email'] === '' || !filter_var($old['email'], FILTER_VALIDATE_EMAIL)) {
-            $errors['email'] = 'Please enter a valid email address.';
+        if ($old['email'] === '' || mb_strlen($old['email']) > 150 || !filter_var($old['email'], FILTER_VALIDATE_EMAIL)) {
+            $errors['email'] = 'Please enter a valid email address (max 150 chars).';
         }
-        if ($old['phone'] !== '' && !preg_match('/^[0-9\-\+\s]{8,20}$/', $old['phone'])) {
-            $errors['phone'] = 'Phone format is invalid (e.g. 013-8845120).';
+        if ($old['phone'] !== '' && !is_valid_phone($old['phone'])) {
+            $errors['phone'] = 'Phone format is invalid (7–15 digits, e.g. 013-8845120).';
         }
         if ($old['district'] === '' || mb_strlen($old['district']) > 80) {
             $errors['district'] = 'Enter your district or town.';
@@ -149,7 +149,7 @@ require_once __DIR__ . '/includes/header.php';
 
             <div class="surface-card p-4 p-md-5 mb-4 reveal-up">
                 <div class="d-flex align-items-center gap-3 pb-3 mb-4 border-bottom">
-                    <span class="avatar-dot avatar-lg"><?= e(strtoupper(substr($old['full_name'] ?: 'U', 0, 1))) ?></span>
+                    <span class="avatar-dot avatar-lg"><?= e(utf8_initial($old['full_name'], 'U')) ?></span>
                     <div>
                         <h1 class="h4 fw-bold mb-0"><?= e($old['full_name']) ?></h1>
                         <div class="small text-muted">Member since <?= e(date('d M Y', strtotime((string)$account['created_at']))) ?></div>
@@ -175,7 +175,7 @@ require_once __DIR__ . '/includes/header.php';
                     <div class="mb-3">
                         <label for="email" class="form-label small fw-semibold">Email Address</label>
                         <input type="email" class="form-control <?= isset($errors['email']) ? 'is-invalid' : '' ?>"
-                               id="email" name="email" value="<?= e($old['email']) ?>" required>
+                               id="email" name="email" value="<?= e($old['email']) ?>" maxlength="150" required>
                         <div class="invalid-feedback"><?= e($errors['email'] ?? 'Enter a valid email address.') ?></div>
                     </div>
 
@@ -183,13 +183,13 @@ require_once __DIR__ . '/includes/header.php';
                         <div class="col-sm-6">
                             <label for="phone" class="form-label small fw-semibold">Phone <span class="text-muted fw-normal">(optional)</span></label>
                             <input type="text" class="form-control <?= isset($errors['phone']) ? 'is-invalid' : '' ?>"
-                                   id="phone" name="phone" value="<?= e($old['phone']) ?>" placeholder="013-8845120">
+                                   id="phone" name="phone" value="<?= e($old['phone']) ?>" maxlength="20" placeholder="013-8845120">
                             <div class="invalid-feedback"><?= e($errors['phone'] ?? 'Invalid phone format.') ?></div>
                         </div>
                         <div class="col-sm-6">
                             <label for="district" class="form-label small fw-semibold">Home District / Town</label>
                             <input type="text" class="form-control <?= isset($errors['district']) ? 'is-invalid' : '' ?>"
-                                   id="district" name="district" value="<?= e($old['district']) ?>" list="profileDistrictList" required>
+                                   id="district" name="district" value="<?= e($old['district']) ?>" maxlength="80" list="profileDistrictList" required>
                             <datalist id="profileDistrictList">
                                 <?php foreach (array_keys(MONITORED_DISTRICTS) as $d): ?>
                                     <option value="<?= e($d) ?>">

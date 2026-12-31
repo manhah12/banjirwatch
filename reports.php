@@ -11,6 +11,7 @@ $sort     = trim((string)($_GET['sort'] ?? 'newest'));
 if ($severity !== '' && !in_array($severity, SEVERITY_LEVELS, true)) $severity = '';
 if ($road !== '' && !in_array($road, ROAD_STATUSES, true)) $road = '';
 if ($verified !== '' && !in_array($verified, ['1', '0'], true)) $verified = '';
+if (!in_array($sort, ['newest', 'severity', 'depth'], true)) $sort = 'newest';
 
 $reports = [];
 $stats = ['critical_count' => 0, 'active_count' => 0, 'total_reports' => 0];
@@ -124,14 +125,14 @@ require_once __DIR__ . '/includes/header.php';
     <!-- Search, Filter & Severity Tab Strip -->
     <form method="GET" action="reports.php" id="filterForm" class="ops-filter-strip p-3 mb-4">
         <div class="row g-2 align-items-center">
-            <div class="col-md-3">
+            <div class="col-12 col-lg-3">
                 <div class="input-group input-group-sm">
                     <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-search"></i></span>
                     <input type="text" class="form-control border-start-0 shadow-none" id="filterQ" name="q"
                            value="<?= e($q) ?>" placeholder="Search road, town, PPS shelter...">
                 </div>
             </div>
-            <div class="col-6 col-md-2">
+            <div class="col-6 col-md-3 col-lg">
                 <select class="form-select form-select-sm" id="filterDistrict" name="district" aria-label="Filter by district">
                     <option value="">All Districts</option>
                     <?php foreach ($districtOptions as $dist): ?>
@@ -139,7 +140,7 @@ require_once __DIR__ . '/includes/header.php';
                     <?php endforeach; ?>
                 </select>
             </div>
-            <div class="col-6 col-md-2">
+            <div class="col-6 col-md-3 col-lg">
                 <select class="form-select form-select-sm" id="filterRoad" name="road" aria-label="Filter by road status">
                     <option value="">All Roads</option>
                     <?php foreach (ROAD_STATUSES as $rs): ?>
@@ -147,22 +148,22 @@ require_once __DIR__ . '/includes/header.php';
                     <?php endforeach; ?>
                 </select>
             </div>
-            <div class="col-6 col-md-2">
+            <div class="col-6 col-md-3 col-lg">
                 <select class="form-select form-select-sm" id="filterVerified" name="verified" aria-label="Filter by verification status">
                     <option value="">All Status</option>
                     <option value="1" <?= $verified === '1' ? 'selected' : '' ?>>Verified Only</option>
                     <option value="0" <?= $verified === '0' ? 'selected' : '' ?>>Pending Review</option>
                 </select>
             </div>
-            <div class="col-6 col-md-1">
+            <div class="col-6 col-md-3 col-lg">
                 <select class="form-select form-select-sm" id="filterSort" name="sort" aria-label="Sort reports">
                     <option value="newest" <?= $sort === 'newest' ? 'selected' : '' ?>>Newest</option>
                     <option value="severity" <?= $sort === 'severity' ? 'selected' : '' ?>>Severity</option>
                     <option value="depth" <?= $sort === 'depth' ? 'selected' : '' ?>>Depth</option>
                 </select>
             </div>
-            <div class="col-12 col-md-2 d-flex gap-1">
-                <button type="submit" class="btn btn-civic btn-sm flex-grow-1">Filter</button>
+            <div class="col-12 col-lg-auto d-flex gap-1">
+                <button type="submit" class="btn btn-civic btn-sm flex-grow-1 px-3">Filter</button>
                 <button type="button" class="btn btn-light border btn-sm" id="resetFiltersBtn" title="Reset filters"><i class="bi bi-x-lg"></i></button>
             </div>
         </div>
@@ -175,6 +176,8 @@ require_once __DIR__ . '/includes/header.php';
             <?php endforeach; ?>
         </div>
     </form>
+
+    <div class="alert alert-warning border-0 shadow-sm mb-3 small" id="reportsErrorAlert" role="alert" hidden></div>
 
     <!-- Horizontal 2-Column Split-Media Report Cards -->
     <div class="row g-3" id="reportsGrid">

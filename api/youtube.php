@@ -6,6 +6,8 @@
  * - Resolves real progressive H.264+AAC MP4 streams via local yt-dlp (with automatic instant fallback to YouTube HD embed)
  */
 
+require_once __DIR__ . '/../config.php';
+
 if (!function_exists('extract_youtube_id')) {
     function extract_youtube_id(string $input): ?string
     {
@@ -82,6 +84,11 @@ if (!function_exists('extract_youtube_id')) {
 
     function yt_curl_get(string $url, int $timeout = 10): ?string
     {
+        if (!function_exists('curl_init')) {
+            $ctx = stream_context_create(['http' => ['timeout' => $timeout, 'ignore_errors' => true, 'user_agent' => 'BanjirWatchMY/1.0']]);
+            $raw = @file_get_contents($url, false, $ctx);
+            return is_string($raw) ? $raw : null;
+        }
         $ch = curl_init($url);
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,

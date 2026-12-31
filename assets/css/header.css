@@ -70,6 +70,18 @@ body.map-page .masthead-nav > .container {
     padding-inline: 14px;
 }
 
+body.map-page .flash-banner-wrap {
+    position: fixed;
+    top: 76px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 45;
+    width: min(560px, calc(100% - 24px));
+    max-width: none;
+    padding: 0;
+    margin-top: 0 !important;
+}
+
 @media (max-width: 991.98px) {
     .masthead-nav { padding: 0.45rem 0; min-height: auto; }
     .masthead-nav > .container { padding-inline: 16px; }

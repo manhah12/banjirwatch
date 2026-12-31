@@ -12,7 +12,8 @@ require_once __DIR__ . '/flood_intel.php';
 function compass_dir(float $deg): string
 {
     $dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-    return $dirs[(int)round((($deg % 360) + 360) % 360 / 45) % 8];
+    $norm = ((((int)round($deg)) % 360) + 360) % 360;
+    return $dirs[(int)round($norm / 45) % 8];
 }
 
 function fetch_marine_point(float $lat, float $lng): array
@@ -36,7 +37,7 @@ function fetch_marine_point(float $lat, float $lng): array
         'wave_period_s' => round((float)($c['wave_period'] ?? 0), 1),
         'wave_dir_deg'  => round($dir),
         'wave_compass'  => compass_dir($dir),
-        'sea_temp_c'    => $c['sea_surface_temperature'] !== null ? round((float)$c['sea_surface_temperature'], 1) : null,
+        'sea_temp_c'    => isset($c['sea_surface_temperature']) && $c['sea_surface_temperature'] !== null ? round((float)$c['sea_surface_temperature'], 1) : null,
     ];
 }
 
@@ -160,14 +161,16 @@ function fetch_malaysia_atmosphere(): array
                     'wave_height_m' => round((float)$c['wave_height'], 2),
                     'wave_period_s' => round((float)($c['wave_period'] ?? 0), 1),
                     'wave_compass'  => compass_dir($deg),
-                    'sea_temp_c'    => $c['sea_surface_temperature'] !== null ? round((float)$c['sea_surface_temperature'], 1) : null,
+                    'sea_temp_c'    => isset($c['sea_surface_temperature']) && $c['sea_surface_temperature'] !== null ? round((float)$c['sea_surface_temperature'], 1) : null,
                 ];
             }
         }
     }
 
+    $hasData = !empty($windVectors) || !empty($oceanZones);
     return [
-        'ok'                 => true,
+        'ok'                 => $hasData,
+        'error'              => $hasData ? '' : 'Atmospheric telemetry API temporarily unavailable.',
         'model'              => 'Open-Meteo ECMWF/GFS High-Res Grid',
         'land_station_count' => $landCount > 0 ? $landCount : 19,
         'wind_vectors'       => $windVectors,

@@ -14,12 +14,14 @@ $aidSort   = trim((string)($_GET['aid_sort'] ?? 'newest'));
 $allowedAidStatuses = ['pending', 'dispatched', 'resolved', 'cancelled'];
 if ($aidStatus !== '' && !in_array($aidStatus, $allowedAidStatuses, true)) $aidStatus = '';
 if ($aidType !== '' && !in_array($aidType, AID_TYPES, true)) $aidType = '';
+if (!in_array($aidSort, ['newest', 'status', 'people'], true)) $aidSort = 'newest';
 
 // Search, Filter & Sort params for My Flood Reports
 $repQ    = trim((string)($_GET['rep_q'] ?? ''));
 $repSev  = trim((string)($_GET['rep_severity'] ?? ''));
 $repSort = trim((string)($_GET['rep_sort'] ?? 'newest'));
 if ($repSev !== '' && !in_array($repSev, SEVERITY_LEVELS, true)) $repSev = '';
+if (!in_array($repSort, ['newest', 'severity', 'depth'], true)) $repSort = 'newest';
 
 $noteErrors = [];
 $noteOld = [];
@@ -42,9 +44,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             try {
                 $pdo = get_db();
-                $upd = $pdo->prepare("UPDATE assistance_requests SET notes = ? WHERE id = ? AND requester_id = ? AND status = 'pending'");
-                $upd->execute([$notes !== '' ? $notes : null, $reqId, $userId]);
-                set_flash('success', 'Relief request note updated.');
+                $chk = $pdo->prepare('SELECT status FROM assistance_requests WHERE id = ? AND requester_id = ? LIMIT 1');
+                $chk->execute([$reqId, $userId]);
+                $rowStatus = $chk->fetchColumn();
+                if ($rowStatus === false) {
+                    set_flash('warning', 'Relief request not found.');
+                } elseif ($rowStatus !== 'pending') {
+                    set_flash('warning', 'Only pending relief requests can be edited.');
+                } else {
+                    $upd = $pdo->prepare("UPDATE assistance_requests SET notes = ? WHERE id = ? AND requester_id = ? AND status = 'pending'");
+                    $upd->execute([$notes !== '' ? $notes : null, $reqId, $userId]);
+                    set_flash('success', 'Relief request note updated.');
+                }
             } catch (Throwable $e) {
                 set_flash('danger', 'Could not update note right now. Please try again.');
             }
@@ -246,7 +257,8 @@ require_once __DIR__ . '/includes/header.php';
                     <div class="surface-card p-3 p-md-4 reveal-up">
                         <div class="row g-3 align-items-center">
                             <div class="col-auto">
-                                <img src="<?= e($a['image_url']) ?>" alt="" class="mini-thumb">
+                                <img src="<?= e($a['image_url']) ?>" alt="" class="mini-thumb"
+                                     onerror="this.src='https://images.unsplash.com/photo-1642473479959-ee612e94f13e?auto=format&fit=crop&w=400&q=80'">
                             </div>
                             <div class="col">
                                 <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
@@ -350,7 +362,8 @@ require_once __DIR__ . '/includes/header.php';
                     <div class="col-md-6 col-lg-4">
                         <div class="report-card h-100">
                             <a href="report_detail.php?id=<?= (int)$r['id'] ?>" class="report-thumb-wrap d-block">
-                                <img src="<?= e($r['image_url']) ?>" alt="<?= e($r['title']) ?>" class="report-thumb">
+                                <img src="<?= e($r['image_url']) ?>" alt="<?= e($r['title']) ?>" class="report-thumb"
+                                     onerror="this.src='https://images.unsplash.com/photo-1642473479959-ee612e94f13e?auto=format&fit=crop&w=800&q=80'">
                                 <span class="<?= severity_badge_class($r['severity']) ?> report-sev-pos"><?= e($r['severity']) ?></span>
                             </a>
                             <div class="p-3 d-flex flex-column flex-grow-1">
@@ -366,6 +379,7 @@ require_once __DIR__ . '/includes/header.php';
                                     <form method="POST" action="report_delete.php" class="flex-grow-1" data-confirm-delete="Delete report '<?= e($r['title']) ?>'?">
                                         <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                                         <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
+                                        <input type="hidden" name="return_to" value="my_reports">
                                         <button type="submit" class="btn btn-sm btn-outline-danger w-100">Delete</button>
                                     </form>
                                 </div>

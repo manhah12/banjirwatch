@@ -19,6 +19,7 @@ $aidType   = trim((string)($_GET['aid_type'] ?? ''));
 $aidSort   = trim((string)($_GET['aid_sort'] ?? 'priority'));
 if ($aidStatus !== '' && !in_array($aidStatus, $allowedAidStatuses, true)) $aidStatus = '';
 if ($aidType !== '' && !in_array($aidType, AID_TYPES, true)) $aidType = '';
+if (!in_array($aidSort, ['priority', 'newest', 'people'], true)) $aidSort = 'priority';
 
 // Filter params — Tab 2: Flood Reports
 $repQ        = trim((string)($_GET['rep_q'] ?? ''));
@@ -27,12 +28,14 @@ $repVerified = trim((string)($_GET['rep_verified'] ?? ''));
 $repSort     = trim((string)($_GET['rep_sort'] ?? 'severity'));
 if ($repSev !== '' && !in_array($repSev, SEVERITY_LEVELS, true)) $repSev = '';
 if ($repVerified !== '' && !in_array($repVerified, ['1', '0'], true)) $repVerified = '';
+if (!in_array($repSort, ['severity', 'newest', 'depth'], true)) $repSort = 'severity';
 
 // Filter params — Tab 3: Users
 $userQ    = trim((string)($_GET['user_q'] ?? ''));
 $userRole = trim((string)($_GET['user_role'] ?? ''));
 $userSort = trim((string)($_GET['user_sort'] ?? 'newest'));
 if ($userRole !== '' && !in_array($userRole, $allowedRoles, true)) $userRole = '';
+if (!in_array($userSort, ['newest', 'name', 'role'], true)) $userSort = 'newest';
 
 $userCreateErrors = [];
 $userCreateOld = [
@@ -65,23 +68,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($action === 'set_aid_status' && $reqId) {
             $newStatus = (string)($_POST['new_status'] ?? '');
             if (in_array($newStatus, $allowedAidStatuses, true)) {
-                $pdo->prepare('UPDATE assistance_requests SET status = ? WHERE id = ?')->execute([$newStatus, $reqId]);
+                $upd = $pdo->prepare('UPDATE assistance_requests SET status = ? WHERE id = ?');
+                $upd->execute([$newStatus, $reqId]);
                 set_flash('success', 'Relief request #' . $reqId . ' marked ' . ucfirst($newStatus) . '.');
+            } else {
+                set_flash('danger', 'Invalid relief dispatch status.');
             }
             header('Location: admin.php?tab=aid');
             exit;
         }
 
         if ($action === 'delete_aid' && $reqId) {
-            $pdo->prepare('DELETE FROM assistance_requests WHERE id = ?')->execute([$reqId]);
-            set_flash('success', 'Relief request #' . $reqId . ' deleted.');
+            $del = $pdo->prepare('DELETE FROM assistance_requests WHERE id = ?');
+            $del->execute([$reqId]);
+            set_flash($del->rowCount() > 0 ? 'success' : 'warning', $del->rowCount() > 0 ? 'Relief request #' . $reqId . ' deleted.' : 'Relief request not found.');
             header('Location: admin.php?tab=aid');
             exit;
         }
 
         if ($action === 'toggle_verify' && $repId) {
-            $pdo->prepare('UPDATE flood_reports SET verified = IF(verified = 1, 0, 1) WHERE id = ?')->execute([$repId]);
-            set_flash('success', 'Updated verification status for report #' . $repId . '.');
+            $upd = $pdo->prepare('UPDATE flood_reports SET verified = IF(verified = 1, 0, 1) WHERE id = ?');
+            $upd->execute([$repId]);
+            set_flash($upd->rowCount() > 0 ? 'success' : 'warning', $upd->rowCount() > 0 ? 'Updated verification status for report #' . $repId . '.' : 'Flood report not found.');
             header('Location: admin.php?tab=reports');
             exit;
         }
@@ -99,11 +107,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (mb_strlen($userCreateOld['full_name']) < 2 || mb_strlen($userCreateOld['full_name']) > 100) {
                 $userCreateErrors['full_name'] = 'Name must be 2 to 100 characters.';
             }
-            if ($userCreateOld['email'] === '' || !filter_var($userCreateOld['email'], FILTER_VALIDATE_EMAIL)) {
-                $userCreateErrors['email'] = 'Enter a valid email address.';
+            if ($userCreateOld['email'] === '' || mb_strlen($userCreateOld['email']) > 150 || !filter_var($userCreateOld['email'], FILTER_VALIDATE_EMAIL)) {
+                $userCreateErrors['email'] = 'Enter a valid email address (max 150 chars).';
             }
-            if ($userCreateOld['phone'] !== '' && !preg_match('/^[0-9\-\+\s]{8,20}$/', $userCreateOld['phone'])) {
-                $userCreateErrors['phone'] = 'Invalid phone format (e.g. 013-8845120).';
+            if ($userCreateOld['phone'] !== '' && !is_valid_phone($userCreateOld['phone'])) {
+                $userCreateErrors['phone'] = 'Invalid phone format (7–15 digits, e.g. 013-8845120).';
             }
             if ($userCreateOld['district'] === '' || mb_strlen($userCreateOld['district']) > 80) {
                 $userCreateErrors['district'] = 'Enter a valid district or town.';
@@ -153,11 +161,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (mb_strlen($userEditOld['full_name']) < 2 || mb_strlen($userEditOld['full_name']) > 100) {
                 $userEditErrors['full_name'] = 'Name must be 2 to 100 characters.';
             }
-            if ($userEditOld['email'] === '' || !filter_var($userEditOld['email'], FILTER_VALIDATE_EMAIL)) {
-                $userEditErrors['email'] = 'Enter a valid email address.';
+            if ($userEditOld['email'] === '' || mb_strlen($userEditOld['email']) > 150 || !filter_var($userEditOld['email'], FILTER_VALIDATE_EMAIL)) {
+                $userEditErrors['email'] = 'Enter a valid email address (max 150 chars).';
             }
-            if ($userEditOld['phone'] !== '' && !preg_match('/^[0-9\-\+\s]{8,20}$/', $userEditOld['phone'])) {
-                $userEditErrors['phone'] = 'Invalid phone format.';
+            if ($userEditOld['phone'] !== '' && !is_valid_phone($userEditOld['phone'])) {
+                $userEditErrors['phone'] = 'Invalid phone format (7–15 digits).';
             }
             if ($userEditOld['district'] === '' || mb_strlen($userEditOld['district']) > 80) {
                 $userEditErrors['district'] = 'Enter a valid district.';
@@ -198,7 +206,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         ]);
                     }
                     set_flash('success', 'Updated user account #' . $uid . ' (' . $userEditOld['full_name'] . ').');
-                    header('Location: admin.php?tab=users');
+                    $dest = ($uid === $myId && $userEditOld['role'] !== 'admin') ? 'index.php' : 'admin.php?tab=users';
+                    header('Location: ' . $dest);
                     exit;
                 }
             }
@@ -225,7 +234,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $aidRequests = [];
 $reports = [];
 $usersList = [];
-$counts = ['aid' => 0, 'reports' => 0, 'users' => 0];
+$counts = ['aid' => 0, 'reports' => 0, 'users' => 0, 'critical' => 0, 'pending_aid' => 0, 'risk_tier' => 'WATCH'];
 $loadError = '';
 
 try {
@@ -234,6 +243,17 @@ try {
     $counts['aid']     = (int)$pdo->query('SELECT COUNT(*) FROM assistance_requests')->fetchColumn();
     $counts['reports'] = (int)$pdo->query('SELECT COUNT(*) FROM flood_reports')->fetchColumn();
     $counts['users']   = (int)$pdo->query('SELECT COUNT(*) FROM users')->fetchColumn();
+
+    $kpiRow = $pdo->query("
+        SELECT
+            SUM(CASE WHEN severity = 'Critical' THEN 1 ELSE 0 END) AS critical_reports,
+            COALESCE(MAX(water_depth_cm), 0) AS max_depth_cm
+        FROM flood_reports
+    ")->fetch();
+    $counts['critical']    = (int)($kpiRow['critical_reports'] ?? 0);
+    $maxDepth              = (int)($kpiRow['max_depth_cm'] ?? 0);
+    $counts['pending_aid'] = (int)$pdo->query("SELECT COUNT(*) FROM assistance_requests WHERE status = 'pending'")->fetchColumn();
+    $counts['risk_tier']   = ($maxDepth >= 70 || $counts['critical'] >= 2) ? 'HIGH ALERT' : ($maxDepth >= 30 ? 'WARNING' : 'WATCH');
 
     // Tab 1: Relief Requests (Search + Filter + Sort)
     $aidWhere = [];
@@ -254,7 +274,7 @@ try {
     $aidOrder = match ($aidSort) {
         'newest' => 'a.created_at DESC',
         'people' => 'a.people_count DESC, a.created_at DESC',
-        default  => 'FIELD(a.status, "pending", "dispatched", "resolved", "cancelled"), a.created_at DESC',
+        default  => "FIELD(a.status, 'pending', 'dispatched', 'resolved', 'cancelled'), a.created_at DESC",
     };
     $aidSql = 'SELECT a.*, r.title AS report_title, r.district, u.full_name AS requester_name
                FROM assistance_requests a
@@ -285,7 +305,7 @@ try {
     $repOrder = match ($repSort) {
         'newest' => 'r.created_at DESC',
         'depth'  => 'r.water_depth_cm DESC, r.created_at DESC',
-        default  => 'FIELD(r.severity, "Critical", "Warning", "Watch", "Cleared"), r.created_at DESC',
+        default  => "FIELD(r.severity, 'Critical', 'Warning', 'Watch', 'Cleared'), r.created_at DESC",
     };
     $repSql = 'SELECT r.*, u.full_name AS reporter_name
                FROM flood_reports r
@@ -310,7 +330,7 @@ try {
     }
     $uOrder = match ($userSort) {
         'name' => 'u.full_name ASC',
-        'role' => 'FIELD(u.role, "admin", "user"), u.full_name ASC',
+        'role' => "FIELD(u.role, 'admin', 'user'), u.full_name ASC",
         default => 'u.created_at DESC',
     };
     $uSql = 'SELECT u.id, u.full_name, u.email, u.role, u.phone, u.district, u.created_at,
@@ -373,19 +393,19 @@ require_once __DIR__ . '/includes/header.php';
         <div class="col-6 col-lg-3">
             <div class="kpi-card p-3">
                 <div class="small text-muted">Critical Alerts</div>
-                <div class="kpi-num text-danger" id="kpiCritical">—</div>
+                <div class="kpi-num text-danger" id="kpiCritical"><?= $counts['critical'] ?></div>
             </div>
         </div>
         <div class="col-6 col-lg-3">
             <div class="kpi-card p-3">
                 <div class="small text-muted">Pending Aid</div>
-                <div class="kpi-num text-warning-emphasis" id="kpiPendingAid">—</div>
+                <div class="kpi-num text-warning-emphasis" id="kpiPendingAid"><?= $counts['pending_aid'] ?></div>
             </div>
         </div>
         <div class="col-6 col-lg-3">
             <div class="kpi-card p-3">
                 <div class="small text-muted">Overall Risk Tier</div>
-                <div class="kpi-num text-civic" id="kpiRiskTier">—</div>
+                <div class="kpi-num text-civic" id="kpiRiskTier"><?= e($counts['risk_tier']) ?></div>
             </div>
         </div>
     </div>
@@ -584,7 +604,8 @@ require_once __DIR__ . '/includes/header.php';
                                 <tr>
                                     <td>
                                         <div class="d-flex align-items-center gap-2">
-                                            <img src="<?= e($r['image_url']) ?>" alt="" class="table-thumb">
+                                            <img src="<?= e($r['image_url']) ?>" alt="" class="table-thumb"
+                                                 onerror="this.src='https://images.unsplash.com/photo-1642473479959-ee612e94f13e?auto=format&fit=crop&w=300&q=80'">
                                             <div>
                                                 <a href="report_detail.php?id=<?= (int)$r['id'] ?>" class="fw-semibold text-dark text-decoration-none">
                                                     <?= e($r['title']) ?>
@@ -680,7 +701,7 @@ require_once __DIR__ . '/includes/header.php';
                             <div class="col-md-4">
                                 <label for="cu_email" class="form-label small fw-semibold">Email Address</label>
                                 <input type="email" class="form-control form-control-sm <?= isset($userCreateErrors['email']) ? 'is-invalid' : '' ?>"
-                                       id="cu_email" name="email" value="<?= e($userCreateOld['email']) ?>" required>
+                                       id="cu_email" name="email" value="<?= e($userCreateOld['email']) ?>" maxlength="150" required>
                                 <div class="invalid-feedback"><?= e($userCreateErrors['email'] ?? 'Enter a valid email.') ?></div>
                             </div>
                             <div class="col-md-4">
@@ -692,7 +713,7 @@ require_once __DIR__ . '/includes/header.php';
                             <div class="col-md-4">
                                 <label for="cu_phone" class="form-label small fw-semibold">Phone <span class="text-muted fw-normal">(optional)</span></label>
                                 <input type="text" class="form-control form-control-sm <?= isset($userCreateErrors['phone']) ? 'is-invalid' : '' ?>"
-                                       id="cu_phone" name="phone" value="<?= e($userCreateOld['phone']) ?>" placeholder="013-8845120">
+                                       id="cu_phone" name="phone" value="<?= e($userCreateOld['phone']) ?>" maxlength="20" placeholder="013-8845120">
                                 <div class="invalid-feedback"><?= e($userCreateErrors['phone'] ?? 'Invalid phone format.') ?></div>
                             </div>
                             <div class="col-md-4">
@@ -808,14 +829,14 @@ require_once __DIR__ . '/includes/header.php';
                     <div class="mb-3">
                         <label for="eu_email" class="form-label small fw-semibold">Email Address</label>
                         <input type="email" class="form-control form-control-sm <?= isset($userEditErrors['email']) ? 'is-invalid' : '' ?>"
-                               id="eu_email" name="email" value="<?= e($userEditOld['email'] ?? '') ?>" required>
+                               id="eu_email" name="email" value="<?= e($userEditOld['email'] ?? '') ?>" maxlength="150" required>
                         <div class="invalid-feedback"><?= e($userEditErrors['email'] ?? 'Enter a valid email.') ?></div>
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-6">
                             <label for="eu_phone" class="form-label small fw-semibold">Phone</label>
                             <input type="text" class="form-control form-control-sm <?= isset($userEditErrors['phone']) ? 'is-invalid' : '' ?>"
-                                   id="eu_phone" name="phone" value="<?= e($userEditOld['phone'] ?? '') ?>" placeholder="013-8845120">
+                                   id="eu_phone" name="phone" value="<?= e($userEditOld['phone'] ?? '') ?>" maxlength="20" placeholder="013-8845120">
                             <div class="invalid-feedback"><?= e($userEditErrors['phone'] ?? 'Invalid phone format.') ?></div>
                         </div>
                         <div class="col-6">

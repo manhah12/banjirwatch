@@ -26,6 +26,46 @@ function app_config(string $key, string $default = ''): string
     return $default;
 }
 
+// Guarded UTF-8 string fallbacks for PHP environments where mbstring is not enabled
+if (!function_exists('mb_strlen')) {
+    function mb_strlen(string $string, ?string $encoding = null): int
+    {
+        return preg_match_all('/./us', $string, $m) !== false ? count($m[0]) : strlen($string);
+    }
+}
+if (!function_exists('mb_substr')) {
+    function mb_substr(string $string, int $start, ?int $length = null, ?string $encoding = null): string
+    {
+        if (preg_match_all('/./us', $string, $m) === false) {
+            return $length === null ? substr($string, $start) : substr($string, $start, $length);
+        }
+        return implode('', array_slice($m[0], $start, $length));
+    }
+}
+if (!function_exists('mb_strtolower')) {
+    function mb_strtolower(string $string, ?string $encoding = null): string
+    {
+        return strtolower($string);
+    }
+}
+if (!function_exists('mb_strrpos')) {
+    function mb_strrpos(string $haystack, string $needle, int $offset = 0, ?string $encoding = null): int|false
+    {
+        return strrpos($haystack, $needle, $offset);
+    }
+}
+
+function is_valid_phone(string $phone): bool
+{
+    $clean = trim($phone);
+    if (!preg_match('/^[0-9\-\+\s]{8,20}$/', $clean)) {
+        return false;
+    }
+    $digits = preg_replace('/\D/', '', $clean);
+    $len = strlen((string)$digits);
+    return $len >= 7 && $len <= 15;
+}
+
 define('APP_NAME', 'BanjirWatch');
 define('APP_TAGLINE', 'Malaysia Flood Warning & Relief Hub');
 

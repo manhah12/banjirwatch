@@ -10,6 +10,11 @@ require_once __DIR__ . '/../config.php';
 if (!function_exists('bw_search_web')) {
     function bw_http_get(string $url, int $timeout = 8): ?string
     {
+        if (!function_exists('curl_init')) {
+            $ctx = stream_context_create(['http' => ['timeout' => $timeout, 'ignore_errors' => true, 'user_agent' => 'BanjirWatchMY/1.0']]);
+            $raw = @file_get_contents($url, false, $ctx);
+            return is_string($raw) ? $raw : null;
+        }
         $ch = curl_init($url);
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
@@ -33,6 +38,9 @@ if (!function_exists('bw_search_web')) {
 
     function bw_gemini_google_search(string $query, string $apiKey, string $model = 'gemini-2.5-flash'): array
     {
+        if (!function_exists('curl_init')) {
+            return ['ok' => false, 'error' => 'Server cURL extension unavailable'];
+        }
         $endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/'
             . rawurlencode($model) . ':generateContent?key=' . rawurlencode($apiKey);
 
@@ -184,10 +192,12 @@ if (!function_exists('bw_search_web')) {
         }
 
         // 2b. Google News RSS for fresh real-time news & Malaysian headlines
-        if (count($sources) < $limit) {
+        if (count($sources) < $limit && function_exists('simplexml_load_string')) {
             $rssXml = bw_http_get('https://news.google.com/rss/search?q=' . rawurlencode($q) . '&hl=en-MY&gl=MY&ceid=MY:en', 6);
             if (is_string($rssXml) && $rssXml !== '') {
+                libxml_use_internal_errors(true);
                 $xml = @simplexml_load_string($rssXml);
+                libxml_clear_errors();
                 if ($xml && isset($xml->channel->item)) {
                     $addedNews = 0;
                     foreach ($xml->channel->item as $item) {
