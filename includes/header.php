@@ -58,6 +58,9 @@ $flash = get_flash();
                     <a class="nav-link <?= $currentPage === 'reports.php' ? 'active' : '' ?>" href="reports.php">Ground Reports</a>
                 </li>
                 <li class="nav-item">
+                    <a class="nav-link <?= $currentPage === 'shelters.php' ? 'active' : '' ?>" href="shelters.php">PPS Shelters</a>
+                </li>
+                <li class="nav-item">
                     <a class="nav-link <?= $currentPage === 'about.php' ? 'active' : '' ?>" href="about.php">SDG 13</a>
                 </li>
                 <?php if ($user): ?>
